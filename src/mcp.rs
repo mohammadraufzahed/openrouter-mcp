@@ -36,42 +36,65 @@ fn method_not_found(id: Value) -> String {
 }
 
 /// Serve MCP over stdin/stdout until EOF.
+///
+/// stdin is read on a blocking thread (smol is single-threaded here, so a
+/// blocking read must not sit on the executor). Responses are written by a
+/// dedicated task so they flush per message while stdin stays open.
 pub async fn run(app: &App) {
-    let stdin = std::io::stdin();
-    let mut reader = BufReader::new(stdin.lock());
-    let stdout = std::io::stdout();
-    let mut writer = stdout.lock();
-    let (tx, rx) = smol::channel::unbounded::<String>();
+    let (line_tx, line_rx) = smol::channel::unbounded::<String>();
+    let app_reader = app.clone();
+    let _reader = smol::unblock(move || {
+        let stdin = std::io::stdin();
+        let mut reader = BufReader::new(stdin.lock());
+        let mut line = String::new();
+        loop {
+            line.clear();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if line_tx.send_blocking(trimmed.to_string()).is_err() {
+                break;
+            }
+        }
+        // keep app_reader alive until EOF so tool jobs aren't orphaned early
+        drop(app_reader);
+    });
 
-    let mut line = String::new();
-    loop {
-        line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) | Err(_) => break,
-            Ok(_) => {}
-        }
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let msg: Value = match serde_json::from_str(trimmed) {
+    let (tx, rx) = smol::channel::unbounded::<String>();
+    let writer = {
+        let rx = rx.clone();
+        smol::spawn(async move {
+            let stdout = std::io::stdout();
+            while let Ok(s) = rx.recv().await {
+                // StdoutLock is !Send: acquire, write+flush, release per message.
+                let mut writer = stdout.lock();
+                let _ = writeln!(writer, "{s}");
+                let _ = writer.flush();
+            }
+        })
+    };
+
+    while let Ok(line) = line_rx.recv().await {
+        let msg: Value = match serde_json::from_str(&line) {
             Ok(v) => v,
             Err(_) => {
-                let _ = writeln!(writer, "{}", parse_error());
-                let _ = writer.flush();
+                let _ = tx.try_send(parse_error());
                 continue;
             }
         };
         handle_message(app, msg, &tx);
     }
 
-    // stdin EOF: wait for in-flight tool calls to finish writing responses,
-    // then exit. The channel closes once every spawned task drops its sender.
+    // stdin EOF: close dispatch channel; spawned tool calls finish and the
+    // writer drains remaining responses, then the executor exits.
     drop(tx);
-    while let Ok(s) = rx.recv().await {
-        let _ = writeln!(writer, "{s}");
-        let _ = writer.flush();
-    }
+    drop(rx);
+    let _ = writer.await;
 }
 
 fn handle_message(app: &App, msg: Value, tx: &smol::channel::Sender<String>) {
