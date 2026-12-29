@@ -1,0 +1,25 @@
+[package]
+name = "openrouter-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "Open-source Rust MCP stdio server for OpenRouter: chat, multimodal analysis, media generation, embeddings, rerank, decisions"
+license = "MIT"
+repository = "https://github.com/mohammadraufzahed/openrouter-mcp"
+keywords = ["mcp", "openrouter", "ai", "llm", "multimodal"]
+categories = ["api-bindings", "command-line-utilities"]
+
+[dependencies]
+base64 = "0.22"
+futures-util = "0.3"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff", "webp", "pnm"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+smol = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
