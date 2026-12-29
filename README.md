@@ -11,20 +11,34 @@ Rust port of [`@stabgan/openrouter-mcp-multimodal`](https://github.com/stabgan/o
 
 ## Install
 
-From source:
+**Any platform (needs Rust):**
 
 ```sh
-git clone https://github.com/mohammadraufzahed/openrouter-mcp.git
-cd openrouter-mcp
-cargo install --path .
+cargo install --git https://github.com/mohammadraufzahed/openrouter-mcp
 ```
 
-Or build a release binary:
+**Prebuilt binary** — grab yours from [Releases](https://github.com/mohammadraufzahed/openrouter-mcp/releases/latest):
+
+| Platform | Asset |
+|---|---|
+| Linux x86_64 | `openrouter-mcp-linux-x86_64` |
+| Linux aarch64 | `openrouter-mcp-linux-aarch64` |
+| macOS Intel | `openrouter-mcp-macos-x86_64` |
+| macOS Apple Silicon | `openrouter-mcp-macos-aarch64` |
+| Windows x86_64 | `openrouter-mcp-windows-x86_64.exe` |
 
 ```sh
-cargo build --release
-# binary at target/release/openrouter-mcp
+# Linux/macOS
+curl -LO https://github.com/mohammadraufzahed/openrouter-mcp/releases/latest/download/openrouter-mcp-linux-x86_64
+chmod +x openrouter-mcp-linux-x86_64
 ```
+
+```powershell
+# Windows
+Invoke-WebRequest https://github.com/mohammadraufzahed/openrouter-mcp/releases/latest/download/openrouter-mcp-windows-x86_64.exe -OutFile openrouter-mcp.exe
+```
+
+Checksums for every asset are in `checksums.sha256` on the same release page.
 
 ## Configuration
 
@@ -72,13 +86,13 @@ Add to your MCP client config (Claude Desktop, Cursor, etc.):
 }
 ```
 
-Or run the binary directly:
+Or run the binary directly (adjust the path to wherever you installed it):
 
 ```json
 {
   "mcpServers": {
     "openrouter": {
-      "command": "/path/to/target/release/openrouter-mcp",
+      "command": "/usr/local/bin/openrouter-mcp",
       "env": { "OPENROUTER_API_KEY": "sk-or-..." }
     }
   }
@@ -91,7 +105,7 @@ Or run the binary directly:
 printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | OPENROUTER_API_KEY=sk-or-... ./target/release/openrouter-mcp
+  | OPENROUTER_API_KEY=sk-or-... openrouter-mcp
 ```
 
 ## Tools (19)
