@@ -1,6 +1,6 @@
 [package]
 name = "openrouter-mcp"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Open-source Rust MCP stdio server for OpenRouter: chat, multimodal analysis, media generation, embeddings, rerank, decisions"
 license = "MIT"

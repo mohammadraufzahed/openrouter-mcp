@@ -4,12 +4,28 @@ Open-source Rust MCP (Model Context Protocol) server for [OpenRouter](https://op
 
 Rust port of [`@stabgan/openrouter-mcp-multimodal`](https://github.com/stabgan/openrouter-mcp-multimodal) with the same 19 tool names and semantics.
 
+## Install
+
+**Linux / macOS:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mohammadraufzahed/openrouter-mcp/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/mohammadraufzahed/openrouter-mcp/main/install.ps1 | iex
+```
+
+The installer detects your platform, downloads the matching binary from the latest GitHub Release, verifies its SHA-256 checksum, installs it, and prompts for your `OPENROUTER_API_KEY`.
+
 ## Requirements
 
-- Rust toolchain (`rustup`, stable)
 - An [OpenRouter API key](https://openrouter.ai/keys)
+- For manual builds only: Rust toolchain (`rustup`, stable)
 
-## Install
+## Manual install
 
 **Any platform (needs Rust):**
 

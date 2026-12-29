@@ -59,15 +59,22 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
+      - name: Include installer scripts
+        run: |
+          cp install.sh install.ps1 dist/
+          chmod +x dist/install.sh
+
       - name: Checksums
         run: |
           cd dist
-          sha256sum * > checksums.sha256
+          sha256sum openrouter-mcp-* > checksums.sha256
           cat checksums.sha256
 
       - name: Create GitHub Release
