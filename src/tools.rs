@@ -490,7 +490,7 @@ async fn start_chat_completion(app: &App, args: &Value) -> Res<Value> {
     let jid = job_id.clone();
     let job_args = job.args.clone();
     let model2 = model.clone();
-    smol::spawn(async move {
+    drop(tokio::spawn(async move {
         let run = async {
             let resp = app2
                 .upstream
@@ -534,8 +534,7 @@ async fn start_chat_completion(app: &App, args: &Value) -> Res<Value> {
         })
         .await;
         app2.tasks.unregister(&jid);
-    })
-    .detach();
+    }));
     Ok(json!({
         "job_id": job_id,
         "state": "running",

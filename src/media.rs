@@ -587,7 +587,16 @@ fn decode_image(bytes: &[u8]) -> image::ImageResult<image::DynamicImage> {
 const PASSTHROUGH: &[&str] = &["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /// Optimize an image for upload: passthrough small safe formats, else JPEG q80.
+/// Decode/resize/encode is CPU-bound — run it on the blocking pool.
 pub async fn optimize_image(media: &Media, cfg: &Config) -> Res<Media> {
+    let media = media.clone();
+    let cfg2 = cfg.clone();
+    tokio::task::spawn_blocking(move || optimize_image_sync(&media, &cfg2))
+        .await
+        .map_err(|e| ToolError::new(ErrCode::Internal, format!("image task: {e}")))?
+}
+
+fn optimize_image_sync(media: &Media, cfg: &Config) -> Res<Media> {
     let img = decode_image(&media.bytes).map_err(|_| {
         ToolError::new(
             ErrCode::UnsupportedFormat,

@@ -14,8 +14,9 @@ use tools::App;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-fn main() {
-    smol::block_on(async_main());
+#[tokio::main(flavor = "multi_thread")]
+async fn main() {
+    async_main().await;
 }
 
 async fn async_main() {

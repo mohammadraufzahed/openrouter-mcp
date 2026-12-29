@@ -1,6 +1,6 @@
 [package]
 name = "openrouter-mcp"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Open-source Rust MCP stdio server for OpenRouter: chat, multimodal analysis, media generation, embeddings, rerank, decisions"
 license = "MIT"
@@ -18,6 +18,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 smol = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [profile.release]
 opt-level = 3

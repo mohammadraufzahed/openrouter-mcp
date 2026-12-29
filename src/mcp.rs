@@ -37,13 +37,15 @@ fn method_not_found(id: Value) -> String {
 
 /// Serve MCP over stdin/stdout until EOF.
 ///
-/// stdin is read on a blocking thread (smol is single-threaded here, so a
-/// blocking read must not sit on the executor). Responses are written by a
-/// dedicated task so they flush per message while stdin stays open.
+/// stdin is read on a blocking thread so the read never starves the runtime.
+/// Responses are written by a dedicated task so they flush per message while
+/// stdin stays open. Everything here runs on the tokio runtime: reqwest needs
+/// the tokio reactor for TCP/TLS.
 pub async fn run(app: &App) {
     let (line_tx, line_rx) = smol::channel::unbounded::<String>();
     let app_reader = app.clone();
-    let _reader = smol::unblock(move || {
+    // spawn_blocking: stdin reads are blocking; dropping the JoinHandle detaches.
+    let _reader = tokio::task::spawn_blocking(move || {
         let stdin = std::io::stdin();
         let mut reader = BufReader::new(stdin.lock());
         let mut line = String::new();
@@ -68,7 +70,7 @@ pub async fn run(app: &App) {
     let (tx, rx) = smol::channel::unbounded::<String>();
     let writer = {
         let rx = rx.clone();
-        smol::spawn(async move {
+        tokio::spawn(async move {
             let stdout = std::io::stdout();
             while let Ok(s) = rx.recv().await {
                 // StdoutLock is !Send: acquire, write+flush, release per message.
@@ -168,11 +170,11 @@ fn handle_message(app: &App, msg: Value, tx: &smol::channel::Sender<String>) {
             let app2 = app.clone();
             let tx2 = tx.clone();
             let id2 = id.clone();
-            smol::spawn(async move {
+            // drop() detaches the JoinHandle; the task replies via tx2.
+            drop(tokio::spawn(async move {
                 let out = tools::call_tool(&app2, &name, arguments).await;
                 let _ = tx2.try_send(result(id2, out));
-            })
-            .detach();
+            }));
             return;
         }
         _ => {
